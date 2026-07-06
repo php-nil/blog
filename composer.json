@@ -1,0 +1,15 @@
+{
+    "name": "php-nil/blog",
+    "description": "Nil blog - NIL framework component",
+    "keywords": ["nil", "blog", "framework", "symfony"],
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5.0",
+        "doctrine/dbal": "^4.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "NilBlog\\": "src/"
+        }
+    }
+}
