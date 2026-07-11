@@ -305,6 +305,6 @@ class View
 
     public function getViewTemplate(string $name): string
     {
-        return self::TEMPLATE_PATH . '/' . $name . '.php';
+        return static::TEMPLATE_PATH . '/' . $name . '.php';
     }
 }
