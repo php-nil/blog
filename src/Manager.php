@@ -2,14 +2,16 @@
 
 namespace NilBlog;
 
-use Nil\Nil;
+use Nil\Kernel\EventCollectorInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use NilDB\Data;
 use NilDB\Entity\Entities;
 use NilDB\Entity\EntityCreater;
-
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use const Nil\Kernel\DEFAULT_NAME;
 
-class Manager
+class Manager implements EventCollectorInterface
 {
     /**
      * 基础/默认 名称
@@ -17,9 +19,9 @@ class Manager
      */
     public const string NAME = 'nilblog';
 
-    protected static function getEntities(?string $database = null, ?string $entity = null): Entities
+    protected static function getEntities(?string $database = null): Entities
     {
-        return Data::get($database ?? DEFAULT_NAME)->entities($entity ?? self::NAME);
+        return Data::get($database ?? DEFAULT_NAME)->entities(self::NAME);
     }
 
     /**
@@ -28,13 +30,12 @@ class Manager
      * @param string $name
      * @param BlogConfig $config
      * @param mixed $database
-     * @param mixed $entity
      * 
      * @return bool|int|string
      */
-    public static function createBlog(string $name, BlogConfig $config, ?string $database = null, ?string $entity = null)
+    public static function createBlog(string $name, BlogConfig $config, ?string $database = null)
     {
-        $entities = self::getEntities($database, $entity);
+        $entities = self::getEntities($database);
 
         $option = $entities->getOption();
         $id = $option->add(self::NAME, $name);
@@ -78,13 +79,12 @@ class Manager
      * 
      * @param string $name
      * @param mixed $database
-     * @param mixed $entity
      * 
      * @return Blog|false
      */
-    public static function getBlog(string $name, ?string $database = null, ?string $entity = null): Blog|false
+    public static function getBlog(string $name, ?string $database = null): Blog|false
     {
-        $entities = self::getEntities($database, $entity);
+        $entities = self::getEntities($database);
 
         $row = $entities->getOption()->sheet->fetchRow(
             ['id', 'options'],
@@ -102,17 +102,59 @@ class Manager
         );
     }
 
-    public static function makeAPP(string $name, ?string $database = null): string
+    /**
+     * Summary of blogs
+     * @var array[string=>Blog]
+     */
+    protected static array $blogs = [];
+
+    public static function makeAPP(string $name, ?string $database = null)
     {
         $blog = self::getBlog($name, $database);
         if (false === $blog) {
             return false;
         }
 
-        $app_name = uniqid('blog_' . $blog->id);
+        // 唯一ID;
+        $key = $blog->entities->data->name . '_' . $blog->id;
 
-        Nil::app()->set($app_name, $blog);
+        self::$blogs[$key] = $blog;
+    }
 
-        return $app_name;
+    /**
+     * 事件收集器
+     * @param EventDispatcher $dispatcher
+     */
+    public static function kernelEvent(EventDispatcher $dispatcher)
+    {
+        foreach (self::$blogs as $blog) {
+            $blog->kernelEvent($dispatcher);
+        }
+    }
+
+    /**
+     * 页面输出 入口
+     */
+    public static function View(Request $request): Response
+    {
+        $blog_id = $request->attributes->get('blog_id');
+        $dbal_name = $request->attributes->get('dbal_name');
+        $key = $dbal_name . '_' . $blog_id;
+        if (isset(self::$blogs[$key])) {
+            $blog = self::$blogs[$key];
+        } else {
+            return new Response('Blog not found', 404);
+        }
+
+        $view = $request->attributes->get('view');
+
+        // API接口
+        if ('api' === $view) {
+            return new Api($blog)->handel($request);
+        }
+
+        // 页面输出
+        $view = $blog->config()->get('view');
+        return new $view($blog)->show($request);
     }
 }

@@ -5,7 +5,7 @@ namespace NilBlog;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-function getContent($file, array $data, Blog $blog)
+function getContent($file, array $data, Blog $blog): string
 {
     ob_start();
     require $file;

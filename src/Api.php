@@ -40,7 +40,7 @@ class Api
     /**
      * 页面输出 入口
      */
-    public function handel(Request $request)
+    public function handel(Request $request):Response
     {
         $config = $this->blog->config();
         $token = $config->get('api.token');
