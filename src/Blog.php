@@ -6,10 +6,9 @@ use NilDB\Entity\Entities;
 use NilDB\Entity\Entity;
 use Nil\Kernel\Event\RouterEvent;
 use Symfony\Component\Routing\Route;
-use Nil\Kernel\EventCollectorInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class Blog implements EventCollectorInterface
+class Blog
 {
     /**
      * 配置
@@ -63,16 +62,13 @@ class Blog implements EventCollectorInterface
 
     public function kernelEvent(EventDispatcher $dispatcher)
     {
-        $dispatcher->addListener('kernel.router', function ($event) {
-            // 路由
-            $this->router($event);
-        });
+        $dispatcher->addListener('kernel.router', fn($event) => $this->router($event));
     }
 
     protected function router(RouterEvent $event)
     {
         $domain = $this->config->get('domain');
-        
+
         $defaults = [
             '_controller' => [Manager::class, 'View'],
             'blog_id' => $this->id,
