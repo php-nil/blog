@@ -6,10 +6,10 @@ use NilDB\Entity\Entities;
 use NilDB\Entity\Entity;
 use Nil\Kernel\Event\RouterEvent;
 use Symfony\Component\Routing\Route;
-use Nil\Kernel\EventAppInterface;
+use Nil\Kernel\EventCollectorInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class Blog implements EventAppInterface
+class Blog implements EventCollectorInterface
 {
     /**
      * 配置
@@ -72,9 +72,7 @@ class Blog implements EventAppInterface
     protected function router(RouterEvent $event)
     {
         $domain = $this->config->get('domain');
-        $view = $this->config->get('view');
-
-        // $controller = [new $view($this), 'show'];
+        
         $defaults = [
             '_controller' => [Manager::class, 'View'],
             'blog_id' => $this->id,
