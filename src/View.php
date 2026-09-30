@@ -5,7 +5,7 @@ namespace NilBlog;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-function getContent($file, array $data, Blog $blog): string
+function getContent($file, array $data): string
 {
     ob_start();
     require $file;
@@ -59,11 +59,11 @@ class View
             $file = $this->getViewTemplate($view);
         }
 
-        $data = getContent($file, $this->data, $this->blog);
+        $data = getContent($file, $this->data);
 
         $header = [];
         if (301 == $code || 302 == $code) {
-            $header[] = 'Location: ' . $this->data['url.home'];
+            $header[] = 'Location: ' . $this->data['blog.url'];
         }
 
         return new Response($data, $code, $header);
@@ -110,7 +110,7 @@ class View
             $lb['content'] = $la['content'];
         }
         // 标签
-        $tags = \json_decode($la['tags'], true);
+        $tags = \json_decode($la['tags'] ?? '[]', true) ?: [];
         $list_tag = [];
         foreach ($tags as $tag => $id) {
             $list_tag[] = [
@@ -293,7 +293,6 @@ class View
             $month = str_pad($month, 2, '0', STR_PAD_LEFT);
         }
         $date_end = $year . '-' . $month . '-01 00:00:00';
-        // dd($date_start, $date_end);
 
         $this->data['list'] = $this->makeArticleList([
             ['date_add', '>=', $date_start],

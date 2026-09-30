@@ -40,7 +40,7 @@ class Api
     /**
      * 页面输出 入口
      */
-    public function handel(Request $request):Response
+    public function handle(Request $request): Response
     {
         $config = $this->blog->config();
         $token = $config->get('api.token');
@@ -50,7 +50,6 @@ class Api
         if (empty($u_action) || !isset($this->actionMap[$u_action])) {
             return $this->jsonResponse(4, 'action wrong');
         }
-        //return $this->jsonResponse(4, 'token wrong:', $request->request->all());
 
         $u_token = $request->request->get('token');
         if ($token !== $u_token) {
@@ -98,7 +97,10 @@ class Api
             ['id', 'title', 'description', 'tags', 'content'],
             ['id' => $id]
         );
-        $info['tags'] = \json_decode($info['tags'], true);
+        if (false === $info) {
+            return $this->jsonResponse(5, 'article not found', $id);
+        }
+        $info['tags'] = \json_decode($info['tags'] ?? '[]', true) ?: [];
 
         return $this->jsonResponse(0, 'ok', $info);
     }
@@ -150,5 +152,18 @@ class Api
         (new BlogPost($this->blog))->edit($id, $edit);
 
         return $this->jsonResponse(0, 'ok', $edit);
+    }
+
+    // 文章删除
+    protected function articleDelete(Request $request)
+    {
+        $id = (int) $request->request->get('id');
+        if ($id < 1) {
+            return $this->jsonResponse(4, 'id wrong', $id);
+        }
+
+        $deleted = (new BlogPost($this->blog))->delete($id);
+
+        return $this->jsonResponse(0, 'ok', $deleted);
     }
 }

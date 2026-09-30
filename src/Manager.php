@@ -150,7 +150,7 @@ class Manager implements EventCollectorInterface
 
         // API接口
         if ('api' === $view) {
-            return new Api($blog)->handel($request);
+            return new Api($blog)->handle($request);
         }
 
         // 页面输出

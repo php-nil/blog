@@ -2,23 +2,11 @@
 
 namespace NilBlog;
 
-use NilDB\Entity\Entity;
-
 class BlogPost
 {
-
-
-    /**
-     * 数据库对bool支持
-     */
-    public readonly bool $isBoolInt;
-
     public function __construct(public readonly Blog $blog)
     {
-        $this->isBoolInt = $blog->config()->get('isboolint', false);
     }
-
-
 
     public function write(string $title, string $content, array $others = [])
     {
@@ -45,7 +33,7 @@ class BlogPost
         ]);
         $tags = [];
         if (isset($others['tags'])) {
-            $tags = $this->makeAritcleTag($id, (array) $others['tags'], []);
+            $tags = $this->makeArticleTag($id, (array) $others['tags'], []);
         }
 
         // relation
@@ -115,7 +103,7 @@ class BlogPost
         // 标签
         if (isset($edit['tags'])) {
             $tags = \json_decode($article['tags'], true);
-            $tags_new = $this->makeAritcleTag($id, (array) $edit['tags'], $tags);
+            $tags_new = $this->makeArticleTag($id, (array) $edit['tags'], $tags);
             $edit_new['tags'] = \json_encode($tags_new);
         }
 
@@ -166,15 +154,12 @@ class BlogPost
     }
 
     // 设置文章标签
-    protected function makeAritcleTag(int $id, array $tags, array $tag_map_old = [])
+    protected function makeArticleTag(int $id, array $tags, array $tags_old = [])
     {
-        // 当前的map
-        $tag_map_old = [];
-        //$tag_relation = []; // contexts 只有添加的时候有 价值几何?
         $tag_map = []; // tags
         $tag_delete = [];
         $tag_add = [];
-        foreach ($tag_map_old as $tag => $tag_id) {
+        foreach ($tags_old as $tag => $tag_id) {
             if (in_array($tag, $tags)) {
                 // 存在
                 $tag_map[$tag] = $tag_id;
@@ -184,7 +169,7 @@ class BlogPost
             }
         }
         foreach ($tags as $tag) {
-            if (!isset($tag_map_old[$tag])) {
+            if (!isset($tags_old[$tag])) {
                 // 增加
                 $tag_add[] = $tag;
             }
